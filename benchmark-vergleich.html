@@ -83,12 +83,12 @@ footer{color:var(--muted);font-size:13px;margin-top:32px}
   <header>
     <div>
       <h1>Server-Benchmark Vergleich</h1>
-      <p class="sub">Sechs Systeme + Zap Dedicated vor dem Tuning. Systeme an- und abwählen, Ansicht wechseln.</p>
+      <p class="sub">Fünf Systeme + Zap vorher + Hetzner getunt. Systeme an- und abwählen, Ansicht wechseln.</p>
     </div>
     <button class="btn" id="theme" type="button">Theme wechseln</button>
   </header>
 
-  <p class="note"><strong>Hinweis zur Vergleichbarkeit:</strong> Die Zap-Dedicated-Werte stammen von einem System mit <code>barrier=0</code> auf einer Consumer-NVMe ohne Power Loss Protection. <code>fsync</code> garantiert dort keine Durability mehr. Der Hetzner Dedicated Server wurde ohne Tuning gemessen. Bei den I/O-Zeilen ist der Vergleich also nicht fair; zum Gegencheck gibt es „Zap Dedicated (vorher)“.</p>
+  <p class="note"><strong>Hinweis zur Vergleichbarkeit:</strong> Die Zap-Dedicated-Werte stammen von einem System mit <code>barrier=0</code> auf einer Consumer-NVMe ohne Power Loss Protection. <code>fsync</code> garantiert dort keine Durability mehr. Der Hetzner Dedicated Server wurde ungetunt und mit <code>io-optimize.sh</code> (ohne <code>barrier=0</code>) gemessen; die Werte unterscheiden sich praktisch nicht. Bei den I/O-Zeilen ist der Vergleich also nicht fair; zum Gegencheck gibt es „Zap Dedicated (vorher)“.</p>
 
   <section class="panel">
     <h2>Systeme</h2>
@@ -114,7 +114,7 @@ footer{color:var(--muted);font-size:13px;margin-top:32px}
   <div id="view-table" class="hidden"></div>
 
   <footer>
-    Datenquelle: <code>result.md</code> und Benchmark-Report des Hetzner Dedicated Servers (2026-12-10). Strato: Netzwerktest ohne Verbindung (keine Werte). Zap vorher: nur Sysbench/FIO gemessen.
+    Datenquelle: <code>result.md</code> und Benchmark-Report des Hetzner Dedicated Servers (2026-12-10). Zap vorher: nur Sysbench/FIO gemessen.
   </footer>
 </div>
 
@@ -123,43 +123,43 @@ const SYS = [
   {id:'zap',   name:'Zap Dedicated (optimiert)', short:'Zap Ded. opt.',  c:'#3b82f6', sel:true,  tag:'32 Kerne · barrier=0'},
   {id:'zappre',name:'Zap Dedicated (vorher)',    short:'Zap Ded. vorher',c:'#94a3b8', sel:false, tag:'Standard-Setup', pre:true},
   {id:'zapv',  name:'Zap vServer',               short:'Zap vServer',    c:'#a855f7', sel:true,  tag:'4 Kerne'},
-  {id:'strato',name:'Strato',                    short:'Strato',         c:'#f59e0b', sel:true,  tag:'8 Kerne'},
   {id:'hcd',   name:'Hetzner Cloud Dedicated',   short:'Hetzner Cloud Ded.', c:'#14b8a6', sel:true, tag:'4 Kerne'},
   {id:'hcr',   name:'Hetzner Cloud Regular',     short:'Hetzner Cloud Reg.', c:'#84cc16', sel:true, tag:'8 Kerne'},
-  {id:'hded',  name:'Hetzner Dedicated Server',  short:'Hetzner Dedicated', c:'#ef4444', sel:true, tag:'32 Kerne · ungetunt'}
+  {id:'hded',  name:'Hetzner Dedicated Server',  short:'Hetzner Dedicated', c:'#ef4444', sel:true, tag:'32 Kerne · ungetunt'},
+  {id:'hded2', name:'Hetzner Dedicated Server (getunt)', short:'Hetzner Ded. getunt', c:'#f97316', sel:false, tag:'io-optimize.sh, ohne barrier=0'}
 ];
-// Reihenfolge der Werte: zap, zappre, zapv, strato, hcd, hcr, hded
+// Reihenfolge der Werte: zap, zappre, zapv, hcd, hcr, hded, hded2
 const M = [
  {g:'CPU', id:'cores', label:'CPU-Kerne', unit:'', better:'info', dec:0,
-  v:[32,32,4,8,4,8,32]},
+  v:[32,32,4,4,8,32,32]},
  {g:'CPU', id:'cs', label:'CPU Single-Core', unit:'Events/s', better:'high', dec:0,
-  v:[2660.49,null,1298.03,1950.87,1666.25,1649.53,2174.31]},
+  v:[2660.49,null,1298.03,1666.25,1649.53,2174.31,2161.8]},
  {g:'CPU', id:'cm', label:'CPU Multi-Core', unit:'Events/s', better:'high', dec:0,
-  v:[40435.52,null,5104.55,13731.53,3622.73,13207.93,34819.67]},
+  v:[40435.52,null,5104.55,3622.73,13207.93,34819.67,34734.42]},
  {g:'RAM', id:'rr', label:'RAM Lesen', unit:'MiB/s', better:'high', dec:0,
-  v:[106817.02,null,36690.16,82252.46,47413.70,54399.01,69902.36]},
+  v:[106817.02,null,36690.16,47413.70,54399.01,69902.36,63804.64]},
  {g:'RAM', id:'rw', label:'RAM Schreiben', unit:'MiB/s', better:'high', dec:0,
-  v:[40853.02,null,19271.95,32366.67,30713.91,31456.76,37451.39]},
+  v:[40853.02,null,19271.95,30713.91,31456.76,37451.39,37665.33]},
  {g:'Netzwerk', id:'nd', label:'Download', unit:'Gbit/s', better:'high', dec:2,
-  v:[1.64,null,0.96,null,3.50,4.03,0.93]},
+  v:[1.64,null,0.96,3.50,4.03,0.93,0.92]},
  {g:'Netzwerk', id:'nu', label:'Upload', unit:'Gbit/s', better:'high', dec:2,
-  v:[7.71,null,1.05,null,16.95,15.20,0.95]},
+  v:[7.71,null,1.05,16.95,15.20,0.95,0.95]},
  {g:'Netzwerk', id:'nl', label:'Latenz', unit:'ms', better:'low', dec:3,
-  v:[3.900,null,4.689,9.832,3.794,3.735,1.368]},
+  v:[3.900,null,4.689,3.794,3.735,1.368,1.367]},
  {g:'Datenbank & Disk', id:'sr', label:'Sysbench Lesen', unit:'MiB/s', better:'high', dec:1,
-  v:[276.24,9.78,47.34,78.51,34.42,34.00,185.07]},
+  v:[276.24,9.78,47.34,34.42,34.00,185.07,187.45]},
  {g:'Datenbank & Disk', id:'sw', label:'Sysbench Schreiben', unit:'MiB/s', better:'high', dec:1,
-  v:[184.16,6.52,31.56,52.34,22.95,22.66,123.38]},
+  v:[184.16,6.52,31.56,22.95,22.66,123.38,124.97]},
  {g:'Datenbank & Disk', id:'sl', label:'Sysbench Latenz', unit:'ms', better:'low', dec:2,
-  v:[0.05,0.69,0.42,0.16,0.20,0.20,0.07]},
+  v:[0.05,0.69,0.42,0.20,0.20,0.07,0.07]},
  {g:'Datenbank & Disk', id:'fc', label:'FIO DB-Commit (fsync=1)', unit:'MiB/s', better:'high', dec:1,
-  v:[1328,6.17,30.5,33.5,42.1,35.6,751]},
+  v:[1328,6.17,30.5,42.1,35.6,751,747]},
  {g:'Datenbank & Disk', id:'ff', label:'FIO fsync-Latenz', unit:'µs', better:'low', dec:1,
-  v:[104.6,26123.66,5018,3070,3770,4470,195.7]},
+  v:[104.6,26123.66,5018,3770,4470,195.7,196.4]},
  {g:'Datenbank & Disk', id:'fd', label:'FIO fdatasync QD1', unit:'MiB/s', better:'high', dec:1,
-  v:[278,5.27,9.34,22.3,5.11,5.68,184]},
+  v:[278,5.27,9.34,5.11,5.68,184,181]},
  {g:'Datenbank & Disk', id:'fp', label:'FIO Parallel-Write QD16', unit:'MiB/s', better:'high', dec:1,
-  v:[1660,5.35,14.8,26.2,6.91,6.46,478]}
+  v:[1660,5.35,14.8,6.91,6.46,478,477]}
 ];
 const GROUPS = ['CPU','RAM','Netzwerk','Datenbank & Disk'];
 
