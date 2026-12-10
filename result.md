@@ -10,9 +10,11 @@ Dieser Bericht vergleicht die Performance von fünf verschiedenen Server-Instanz
 
 In der folgenden Tabelle sind die wichtigsten Kennzahlen der fünf Systeme gegenübergestellt.
 
-*Hinweis: Der **Zap Dedicated Server** zeigt die Werte **nach** der Kernel-I/O-Optimierung (`nobarrier` / `noatime` / Power-State Latency Tuning).*
+> **⚠ Warnung zu `barrier=0` / `nobarrier`:** Die Zap-Dedicated-Werte wurden mit deaktivierten Flush-Barrieren auf einer Consumer-NVMe ohne Power Loss Protection gemessen. Dadurch garantiert `fsync` keine Durability mehr. **Das wird nicht empfohlen**: Laut Zap ist bei den Dedicated-Servern in Eygelshoven kein automatischer, geordneter Shutdown bei Stromausfall eingerichtet. Bei den dokumentierten Ausfällen am 25.10. und 10.12. gingen betroffene Server ohne sauberes Herunterfahren offline (ca. 12 Minuten bzw. rund 4 Stunden 10 Minuten). Datenbank- oder Dateisystem-Korruption ist in diesem Szenario möglich. Die Zap-Werte unten zeigen daher nur, was ohne Durability erreichbar wäre. Eine Messung ohne `barrier=0` auf einem neuen Server steht noch aus.
 
-| Benchmark / Metrik | Zap Dedicated (Optimiert) | Zap vServer (4 Kerne) | Hetzner Cloud Dedicated (4 Kerne) | Hetzner Cloud Regular (8 Kerne) | Hetzner Dedicated Server (32 Kerne) | Hetzner Dedicated Server getunt (32 Kerne) |
+*Hinweis: Der **Zap Dedicated Server** zeigt die Werte **nach** der Kernel-I/O-Optimierung (`nobarrier` / `noatime` / Power-State Latency Tuning), also **mit `barrier=0` (nicht empfohlen)**.*
+
+| Benchmark / Metrik | Zap Dedicated (mit `barrier=0`, nicht empfohlen) | Zap vServer (4 Kerne) | Hetzner Cloud Dedicated (4 Kerne) | Hetzner Cloud Regular (8 Kerne) | Hetzner Dedicated Server (32 Kerne) | Hetzner Dedicated Server getunt (32 Kerne) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **CPU Cores** | **32 Kerne** | 4 Kerne | 4 Kerne | 8 Kerne | 32 Kerne | 32 Kerne |
 | **CPU Single-Core** | **2.660,49 ev/s** | 1.298,03 ev/s | 1.666,25 ev/s | 1.649,53 ev/s | 2.174,31 ev/s | 2.161,80 ev/s |
@@ -68,6 +70,8 @@ Alle Abweichungen liegen im Messrauschen. Auf diesem System (niedrige `fsync`-La
 
 ## 3. Durchgeführte Optimierungsschritte (Zap Dedicated)
 
+> **Hinweis:** Schritt 3 (`barrier=0`) wird nicht empfohlen, siehe Warnung oben. Die Schritte 1, 2 und `noatime` sind unkritisch.
+
 1. **NVMe Power-Saving Deaktivierung (GRUB Boot-Parameter):**
    Um Aufwach-Latenzen (Micro-Stuttering) des NVMe-Controllers bei kurzen Schreibbefehlen zu verhindern, wurden die Power-Saving C-States der NVMe vollständig deaktiviert. In `/etc/default/grub`:
    ```bash
@@ -100,7 +104,7 @@ Alle Abweichungen liegen im Messrauschen. Auf diesem System (niedrige `fsync`-La
 
 ## 4. Fazit & Einordnung der Systeme
 
-* **Zap Dedicated Server:** Bietet nach der I/O-Optimierung mit gewaltigem Abstand die beste Gesamtperformance (32 Kerne, 1.328 MiB/s DB-Schreibdurchsatz bei 0,10 ms Latenz). Das unangefochtene Flaggschiff für schreib- und rechenintensive Haupt-Anwendungen.
+* **Zap Dedicated Server:** Bei CPU und RAM das stärkste System (32 Kerne). Die I/O-Spitzenwerte (1.328 MiB/s DB-Commit, 0,10 ms `fsync`) entstehen aber nur mit `barrier=0`, das wegen fehlendem geordnetem Shutdown bei Stromausfall bei Zap **nicht empfohlen** wird. Ohne `barrier=0` liegt er bei der Disk-I/O weit darunter (vorher: 26 ms `fsync`, 6 MiB/s DB-Commit). Eine neue Messung ohne `barrier=0` steht aus.
 * **Zap vServer (4 Kerne):** Belegt im Gesamtfeld den letzten Platz bei CPU-, RAM- und I/O-Leistung. Mit 1.298 Single-Core-Events/s, 5,02 ms `fsync`-Latenz und einer synchronen 1-Gbit/s-Netzanbindung eignet er sich primär für leichte Hilfsdienste, Entwicklungsumgebungen oder als Backup-Node.
 * **Hetzner Dedicated Server (32 Kerne):** Zweitbestes System im Feld, gemessen ohne und mit I/O-Tuning (siehe Abschnitt 2b): Das Tuning brachte hier keinen messbaren Effekt. Bei CPU (34.820 ev/s Multi-Core), RAM (69.902 MiB/s Read) und I/O (751 MiB/s DB-Commit, 0,20 ms fsync, 478 MiB/s bei QD16) liegt er klar vor allen Cloud-VMs und knapp hinter dem *optimierten* Zap Dedicated. Wichtig: Der Zap-Wert beruht auf `barrier=0` und ist nicht mit echter fsync-Durability vergleichbar, der Hetzner-Wert dagegen schon (sofern keine Barrieren deaktiviert sind). Schwächer ist nur die Netzanbindung (~0,95 Gbit/s Up/Down), dafür mit der niedrigsten Latenz (1,37 ms), allerdings bei höherem Jitter (1,2 ms).
 * **Hetzner Cloud-VMs:** Bieten ein solides Mittelfeld. Hetzner punktet vor allem durch die überlegene Netzwerkanbindung (15–17 Gbit/s Upload), bleibt bei der Disk-I/O (`fsync` 3,8–4,5 ms) aber weit hinter den Dedicated-Servern.

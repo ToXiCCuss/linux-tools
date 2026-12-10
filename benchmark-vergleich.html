@@ -88,7 +88,7 @@ footer{color:var(--muted);font-size:13px;margin-top:32px}
     <button class="btn" id="theme" type="button">Theme wechseln</button>
   </header>
 
-  <p class="note"><strong>Hinweis zur Vergleichbarkeit:</strong> Die Zap-Dedicated-Werte stammen von einem System mit <code>barrier=0</code> auf einer Consumer-NVMe ohne Power Loss Protection. <code>fsync</code> garantiert dort keine Durability mehr. Der Hetzner Dedicated Server wurde ungetunt und mit <code>io-optimize.sh</code> (ohne <code>barrier=0</code>) gemessen; die Werte unterscheiden sich praktisch nicht. Bei den I/O-Zeilen ist der Vergleich also nicht fair; zum Gegencheck gibt es „Zap Dedicated (vorher)“.</p>
+  <p class="note"><strong>Warnung / Vergleichbarkeit:</strong> Die Zap-Dedicated-Werte stammen von einem System mit <code>barrier=0</code> auf einer Consumer-NVMe ohne Power Loss Protection. <code>fsync</code> garantiert dort keine Durability mehr. <strong>Nicht empfohlen:</strong> Laut Zap gibt es bei den Dedicated-Servern keinen geordneten Shutdown bei Stromausfall (Ausfälle am 25.10. und 10.12.). Der Hetzner Dedicated Server wurde ungetunt und mit <code>io-optimize.sh</code> (ohne <code>barrier=0</code>) gemessen; die Werte unterscheiden sich praktisch nicht. Bei den I/O-Zeilen ist der Vergleich also nicht fair; zum Gegencheck gibt es „Zap Dedicated (vorher)“.</p>
 
   <section class="panel">
     <h2>Systeme</h2>
@@ -99,7 +99,7 @@ footer{color:var(--muted);font-size:13px;margin-top:32px}
         <button class="tab" role="tab" id="tab-table" aria-selected="false" type="button">Tabelle</button>
       </div>
       <button class="btn" id="log" aria-pressed="false" type="button" title="Logarithmische Balken, damit kleine Werte sichtbar bleiben">Log-Skala</button>
-      <button class="btn" id="onlyhw" type="button" title="Nur Zap Dedicated (optimiert) und Hetzner Dedicated Server">Dedicated vs. Dedicated</button>
+      <button class="btn" id="onlyhw" type="button" title="Nur Zap Dedicated (barrier=0) und Hetzner Dedicated Server">Dedicated vs. Dedicated</button>
       <button class="btn" id="all" type="button">Alle (ohne „vorher“)</button>
     </div>
   </section>
@@ -120,7 +120,7 @@ footer{color:var(--muted);font-size:13px;margin-top:32px}
 
 <script>
 const SYS = [
-  {id:'zap',   name:'Zap Dedicated (optimiert)', short:'Zap Ded. opt.',  c:'#3b82f6', sel:true,  tag:'32 Kerne · barrier=0'},
+  {id:'zap',   name:'Zap Dedicated (mit barrier=0, nicht empfohlen)', short:'Zap Ded. barrier=0', c:'#3b82f6', sel:true,  tag:'32 Kerne · nicht empfohlen'},
   {id:'zappre',name:'Zap Dedicated (vorher)',    short:'Zap Ded. vorher',c:'#94a3b8', sel:false, tag:'Standard-Setup', pre:true},
   {id:'zapv',  name:'Zap vServer',               short:'Zap vServer',    c:'#a855f7', sel:true,  tag:'4 Kerne'},
   {id:'hcd',   name:'Hetzner Cloud Dedicated',   short:'Hetzner Cloud Ded.', c:'#14b8a6', sel:true, tag:'4 Kerne'},
