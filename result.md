@@ -1,32 +1,34 @@
 # Server-Performance Benchmark & Vergleichsbericht
 
-Dieser Bericht vergleicht die Performance von fünf verschiedenen Server-Instanzen (Zap Dedicated Server, Zap vServer, Strato, Hetzner Cloud Dedicated und Hetzner Cloud Regular). Zudem enthält er die Dokumentation der I/O-Optimierung auf dem Zap Dedicated Server, wodurch eine erhebliche Leistungssteigerung bei Datenbank- und Disk-Schreiboperationen erzielt wurde.
+Dieser Bericht vergleicht die Performance von sechs verschiedenen Server-Instanzen (Zap Dedicated Server, Zap vServer, Strato, Hetzner Cloud Dedicated, Hetzner Cloud Regular und Hetzner Dedicated Server). Zudem enthält er die Dokumentation der I/O-Optimierung auf dem Zap Dedicated Server, wodurch eine erhebliche Leistungssteigerung bei Datenbank- und Disk-Schreiboperationen erzielt wurde.
+
+> Interaktiver Vergleich: [benchmark-vergleich.html](benchmark-vergleich.html) (Systeme auswählen, Balken-/Tabellenansicht).
 
 ---
 
 ## 1. Übersicht der Benchmark-Ergebnisse
 
-In der folgenden Tabelle sind die wichtigsten Kennzahlen der fünf Systeme gegenübergestellt.
+In der folgenden Tabelle sind die wichtigsten Kennzahlen der sechs Systeme gegenübergestellt.
 
 *Hinweis: Der **Zap Dedicated Server** zeigt die Werte **nach** der Kernel-I/O-Optimierung (`nobarrier` / `noatime` / Power-State Latency Tuning).*
 
-| Benchmark / Metrik | Zap Dedicated (Optimiert) | Zap vServer (4 Kerne) | Strato (8 Kerne) | Hetzner Dedicated (4 Kerne) | Hetzner Regular (8 Kerne) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **CPU Cores** | **32 Kerne** | 4 Kerne | 8 Kerne | 4 Kerne | 8 Kerne |
-| **CPU Single-Core** | **2.660,49 ev/s** | 1.298,03 ev/s | 1.950,87 ev/s | 1.666,25 ev/s | 1.649,53 ev/s |
-| **CPU Multi-Core** | **40.435,52 ev/s** (15.2x) | 5.104,55 ev/s (3.93x) | 13.731,53 ev/s (7.04x) | 3.622,73 ev/s (2.17x) | 13.207,93 ev/s (8.01x) |
-| **RAM Read Speed** | **106.817,02 MiB/s** | 36.690,16 MiB/s | 82.252,46 MiB/s | 47.413,70 MiB/s | 54.399,01 MiB/s |
-| **RAM Write Speed** | **40.853,02 MiB/s** | 19.271,95 MiB/s | 32.366,67 MiB/s | 30.713,91 MiB/s | 31.456,76 MiB/s |
-| **Net Download** | 1,64 Gbit/s | 0,96 Gbit/s | 0,00 Gbit/s* | 3,50 Gbit/s | **4,03 Gbit/s** |
-| **Net Upload** | 7,71 Gbit/s | 1,05 Gbit/s | 0,00 Gbit/s* | **16,95 Gbit/s** | 15,20 Gbit/s |
-| **Net Latency (Jitter)** | 3,900 ms (0,465 ms) | 4,689 ms (2,548 ms) | 9,832 ms (0,026 ms) | 3,794 ms (0,019 ms) | 3,735 ms (0,060 ms) |
-| **Sysbench Read** | **276,24 MiB/s** | 47,34 MiB/s | 78,51 MiB/s | 34,42 MiB/s | 34,00 MiB/s |
-| **Sysbench Write** | **184,16 MiB/s** | 31,56 MiB/s | 52,34 MiB/s | 22,95 MiB/s | 22,66 MiB/s |
-| **Sysbench Latency** | **0,05 ms** | 0,42 ms | 0,16 ms | 0,20 ms | 0,20 ms |
-| **FIO DB Commit (Write)** | **1.328,00 MiB/s** | 30,50 MiB/s | 33,50 MiB/s | 42,10 MiB/s | 35,60 MiB/s |
-| **FIO fsync Latenz** | **0,10 ms** (104,6 µs) | 5,02 ms (5.018 µs) | 3,07 ms | 3,77 ms | 4,47 ms |
-| **FIO fdatasync (QD1)** | **278,00 MiB/s** (12,4 µs) | 9,34 MiB/s (383,9 µs) | 22,30 MiB/s (154,2 µs) | 5,11 MiB/s (749,3 µs) | 5,68 MiB/s (675,4 µs) |
-| **FIO Parallel Write (QD16)** | **1.660,00 MiB/s** (37,1 µs) | 14,80 MiB/s (3,98 ms) | 26,20 MiB/s (2,26 ms) | 6,91 MiB/s (8,52 ms) | 6,46 MiB/s (9,11 ms) |
+| Benchmark / Metrik | Zap Dedicated (Optimiert) | Zap vServer (4 Kerne) | Strato (8 Kerne) | Hetzner Cloud Dedicated (4 Kerne) | Hetzner Cloud Regular (8 Kerne) | Hetzner Dedicated Server (32 Kerne) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **CPU Cores** | **32 Kerne** | 4 Kerne | 8 Kerne | 4 Kerne | 8 Kerne | 32 Kerne |
+| **CPU Single-Core** | **2.660,49 ev/s** | 1.298,03 ev/s | 1.950,87 ev/s | 1.666,25 ev/s | 1.649,53 ev/s | 2.174,31 ev/s |
+| **CPU Multi-Core** | **40.435,52 ev/s** (15.2x) | 5.104,55 ev/s (3.93x) | 13.731,53 ev/s (7.04x) | 3.622,73 ev/s (2.17x) | 13.207,93 ev/s (8.01x) | 34.819,67 ev/s (16.01x) |
+| **RAM Read Speed** | **106.817,02 MiB/s** | 36.690,16 MiB/s | 82.252,46 MiB/s | 47.413,70 MiB/s | 54.399,01 MiB/s | 69.902,36 MiB/s |
+| **RAM Write Speed** | **40.853,02 MiB/s** | 19.271,95 MiB/s | 32.366,67 MiB/s | 30.713,91 MiB/s | 31.456,76 MiB/s | 37.451,39 MiB/s |
+| **Net Download** | 1,64 Gbit/s | 0,96 Gbit/s | 0,00 Gbit/s* | 3,50 Gbit/s | **4,03 Gbit/s** | 0,93 Gbit/s |
+| **Net Upload** | 7,71 Gbit/s | 1,05 Gbit/s | 0,00 Gbit/s* | **16,95 Gbit/s** | 15,20 Gbit/s | 0,95 Gbit/s |
+| **Net Latency (Jitter)** | 3,900 ms (0,465 ms) | 4,689 ms (2,548 ms) | 9,832 ms (0,026 ms) | 3,794 ms (0,019 ms) | 3,735 ms (0,060 ms) | 1,368 ms (1,216 ms) |
+| **Sysbench Read** | **276,24 MiB/s** | 47,34 MiB/s | 78,51 MiB/s | 34,42 MiB/s | 34,00 MiB/s | 185,07 MiB/s |
+| **Sysbench Write** | **184,16 MiB/s** | 31,56 MiB/s | 52,34 MiB/s | 22,95 MiB/s | 22,66 MiB/s | 123,38 MiB/s |
+| **Sysbench Latency** | **0,05 ms** | 0,42 ms | 0,16 ms | 0,20 ms | 0,20 ms | 0,07 ms |
+| **FIO DB Commit (Write)** | **1.328,00 MiB/s** | 30,50 MiB/s | 33,50 MiB/s | 42,10 MiB/s | 35,60 MiB/s | 751,00 MiB/s |
+| **FIO fsync Latenz** | **0,10 ms** (104,6 µs) | 5,02 ms (5.018 µs) | 3,07 ms | 3,77 ms | 4,47 ms | 0,20 ms (195,7 µs) |
+| **FIO fdatasync (QD1)** | **278,00 MiB/s** (12,4 µs) | 9,34 MiB/s (383,9 µs) | 22,30 MiB/s (154,2 µs) | 5,11 MiB/s (749,3 µs) | 5,68 MiB/s (675,4 µs) | 184,00 MiB/s (18,3 µs) |
+| **FIO Parallel Write (QD16)** | **1.660,00 MiB/s** (37,1 µs) | 14,80 MiB/s (3,98 ms) | 26,20 MiB/s (2,26 ms) | 6,91 MiB/s (8,52 ms) | 6,46 MiB/s (9,11 ms) | 478,00 MiB/s (128,8 µs) |
 
 *\* Hinweis zu Strato: Während des ursprünglichen Netzwerktests bestand keine Verbindung (0,00 Gbit/s).*
 
@@ -86,4 +88,5 @@ Durch das Deaktivieren der Flush-Barrieren im Dateisystem (`nobarrier`) und Deak
 
 * **Zap Dedicated Server:** Bietet nach der I/O-Optimierung mit gewaltigem Abstand die beste Gesamtperformance (32 Kerne, 1.328 MiB/s DB-Schreibdurchsatz bei 0,10 ms Latenz). Das unangefochtene Flaggschiff für schreib- und rechenintensive Haupt-Anwendungen.
 * **Zap vServer (4 Kerne):** Belegt im Gesamtfeld den letzten Platz bei CPU-, RAM- und I/O-Leistung. Mit 1.298 Single-Core-Events/s, 5,02 ms `fsync`-Latenz und einer synchronen 1-Gbit/s-Netzanbindung eignet er sich primär für leichte Hilfsdienste, Entwicklungsumgebungen oder als Backup-Node.
+* **Hetzner Dedicated Server (32 Kerne):** Zweitbestes System im Feld und ohne dokumentiertes I/O-Tuning gemessen. Bei CPU (34.820 ev/s Multi-Core), RAM (69.902 MiB/s Read) und I/O (751 MiB/s DB-Commit, 0,20 ms fsync, 478 MiB/s bei QD16) liegt er klar vor allen Cloud-VMs und knapp hinter dem *optimierten* Zap Dedicated. Wichtig: Der Zap-Wert beruht auf `barrier=0` und ist nicht mit echter fsync-Durability vergleichbar, der Hetzner-Wert dagegen schon (sofern keine Barrieren deaktiviert sind). Schwächer ist nur die Netzanbindung (~0,95 Gbit/s Up/Down), dafür mit der niedrigsten Latenz (1,37 ms), allerdings bei höherem Jitter (1,2 ms).
 * **Hetzner & Strato Cloud-VMs:** Bieten ein solides Mittelfeld. Hetzner punktet vor allem durch seine überlegene Netzwerkanbindung (15–17 Gbit/s Upload), während Strato nach dem Tuning ordentliche parallele Schreibwerte (QD16: 26,2 MiB/s) liefert.

@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server-Benchmark Vergleich</title>
+<style>
+:root{
+  --bg:#f6f7f9; --card:#ffffff; --ink:#14181f; --muted:#5b6575; --line:#e3e7ee; --track:#eef1f6;
+  --accent:#2563eb; --warn-bg:#fff6e0; --warn-ink:#6b4a00; --warn-line:#f1d48a; --good:#0f9d58;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1116; --card:#171b22; --ink:#e8ecf2; --muted:#9aa5b5; --line:#262c37; --track:#222833;
+    --accent:#6ea0ff; --warn-bg:#2a2210; --warn-ink:#f2d58a; --warn-line:#5a4716; --good:#4ade80;
+    --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1116; --card:#171b22; --ink:#e8ecf2; --muted:#9aa5b5; --line:#262c37; --track:#222833;
+  --accent:#6ea0ff; --warn-bg:#2a2210; --warn-ink:#f2d58a; --warn-line:#5a4716; --good:#4ade80; --shadow:none;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 16px 64px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+h1{margin:0;font-size:26px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:4px 0 0}
+button,.chip{font:inherit;color:inherit}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:7px 12px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn[aria-pressed="true"],.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.note{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line);border-radius:10px;padding:10px 14px;margin:0 0 18px;font-size:14px}
+.panel{background:var(--card);border-radius:12px;box-shadow:var(--shadow);border:1px solid var(--line);padding:16px;margin-bottom:18px}
+.panel h2{margin:0 0 10px;font-size:15px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px 6px 10px;cursor:pointer;user-select:none}
+.chip .dot{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed="false"]{opacity:.45}
+.chip[aria-pressed="false"] .dot{background:transparent;box-shadow:inset 0 0 0 2px var(--c)}
+.chip small{color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.spacer{flex:1}
+.tabs{display:inline-flex;gap:0}
+.tab{border:1px solid var(--line);background:var(--card);padding:7px 14px;cursor:pointer}
+.tab:first-child{border-radius:8px 0 0 8px}.tab:last-child{border-radius:0 8px 8px 0;border-left:0}
+.score-row{display:grid;grid-template-columns:minmax(120px,190px) 1fr 54px;gap:10px;align-items:center;margin:7px 0}
+.score-row .nm{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:14px;background:var(--track);border-radius:7px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:7px;background:var(--c);transition:width .35s ease}
+.bar.pre>i{background-image:repeating-linear-gradient(45deg,transparent 0 5px,rgba(255,255,255,.35) 5px 8px)}
+.num{font-variant-numeric:tabular-nums;text-align:right;font-size:14px}
+.scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px}
+.scores h3{margin:0 0 4px;font-size:15px}
+.group{margin:26px 0 8px;font-size:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:var(--shadow)}
+.card h3{margin:0;font-size:15px}
+.card .hint{color:var(--muted);font-size:12.5px;margin-bottom:8px}
+.row{display:grid;grid-template-columns:minmax(90px,130px) 1fr minmax(84px,auto);gap:8px;align-items:center;margin:5px 0;font-size:13.5px}
+.row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.best .val{color:var(--good);font-weight:700}
+.row .val{text-align:right;font-variant-numeric:tabular-nums}
+.row .x{color:var(--muted);font-size:11.5px;display:block;text-align:right}
+.na{color:var(--muted);font-style:italic}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:760px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
+thead th{font-weight:600;position:sticky;top:0;background:var(--card)}
+tr.grp td{background:var(--track);font-weight:700;text-align:left}
+td.best{color:var(--good);font-weight:700}
+td .u{color:var(--muted);font-size:12px}
+.legend{color:var(--muted);font-size:13px;margin-top:6px}
+footer{color:var(--muted);font-size:13px;margin-top:32px}
+.hidden{display:none!important}
+@media (max-width:560px){.row{grid-template-columns:96px 1fr 84px}.score-row{grid-template-columns:100px 1fr 46px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Server-Benchmark Vergleich</h1>
+      <p class="sub">Sechs Systeme + Zap Dedicated vor dem Tuning. Systeme an- und abwählen, Ansicht wechseln.</p>
+    </div>
+    <button class="btn" id="theme" type="button">Theme wechseln</button>
+  </header>
+
+  <p class="note"><strong>Hinweis zur Vergleichbarkeit:</strong> Die Zap-Dedicated-Werte stammen von einem System mit <code>barrier=0</code> auf einer Consumer-NVMe ohne Power Loss Protection. <code>fsync</code> garantiert dort keine Durability mehr. Der Hetzner Dedicated Server wurde ohne Tuning gemessen. Bei den I/O-Zeilen ist der Vergleich also nicht fair; zum Gegencheck gibt es „Zap Dedicated (vorher)“.</p>
+
+  <section class="panel">
+    <h2>Systeme</h2>
+    <div class="chips" id="chips"></div>
+    <div class="controls">
+      <div class="tabs" role="tablist" aria-label="Ansicht">
+        <button class="tab" role="tab" id="tab-bars" aria-selected="true" type="button">Balken</button>
+        <button class="tab" role="tab" id="tab-table" aria-selected="false" type="button">Tabelle</button>
+      </div>
+      <button class="btn" id="log" aria-pressed="false" type="button" title="Logarithmische Balken, damit kleine Werte sichtbar bleiben">Log-Skala</button>
+      <button class="btn" id="onlyhw" type="button" title="Nur Zap Dedicated (optimiert) und Hetzner Dedicated Server">Dedicated vs. Dedicated</button>
+      <button class="btn" id="all" type="button">Alle (ohne „vorher“)</button>
+    </div>
+  </section>
+
+  <section class="panel" id="scorepanel">
+    <h2>Gesamtwertung (100 = bester der Auswahl)</h2>
+    <div class="scores" id="scores"></div>
+    <p class="legend">Geometrisches Mittel der Verhältnisse zum jeweils besten Wert. Gruppe „Datenbank &amp; Disk“ wird von <code>barrier=0</code> stark beeinflusst.</p>
+  </section>
+
+  <div id="view-bars"></div>
+  <div id="view-table" class="hidden"></div>
+
+  <footer>
+    Datenquelle: <code>result.md</code> und Benchmark-Report des Hetzner Dedicated Servers (2026-12-10). Strato: Netzwerktest ohne Verbindung (keine Werte). Zap vorher: nur Sysbench/FIO gemessen.
+  </footer>
+</div>
+
+<script>
+const SYS = [
+  {id:'zap',   name:'Zap Dedicated (optimiert)', short:'Zap Ded. opt.',  c:'#3b82f6', sel:true,  tag:'32 Kerne · barrier=0'},
+  {id:'zappre',name:'Zap Dedicated (vorher)',    short:'Zap Ded. vorher',c:'#94a3b8', sel:false, tag:'Standard-Setup', pre:true},
+  {id:'zapv',  name:'Zap vServer',               short:'Zap vServer',    c:'#a855f7', sel:true,  tag:'4 Kerne'},
+  {id:'strato',name:'Strato',                    short:'Strato',         c:'#f59e0b', sel:true,  tag:'8 Kerne'},
+  {id:'hcd',   name:'Hetzner Cloud Dedicated',   short:'Hetzner Cloud Ded.', c:'#14b8a6', sel:true, tag:'4 Kerne'},
+  {id:'hcr',   name:'Hetzner Cloud Regular',     short:'Hetzner Cloud Reg.', c:'#84cc16', sel:true, tag:'8 Kerne'},
+  {id:'hded',  name:'Hetzner Dedicated Server',  short:'Hetzner Dedicated', c:'#ef4444', sel:true, tag:'32 Kerne · ungetunt'}
+];
+// Reihenfolge der Werte: zap, zappre, zapv, strato, hcd, hcr, hded
+const M = [
+ {g:'CPU', id:'cores', label:'CPU-Kerne', unit:'', better:'info', dec:0,
+  v:[32,32,4,8,4,8,32]},
+ {g:'CPU', id:'cs', label:'CPU Single-Core', unit:'Events/s', better:'high', dec:0,
+  v:[2660.49,null,1298.03,1950.87,1666.25,1649.53,2174.31]},
+ {g:'CPU', id:'cm', label:'CPU Multi-Core', unit:'Events/s', better:'high', dec:0,
+  v:[40435.52,null,5104.55,13731.53,3622.73,13207.93,34819.67]},
+ {g:'RAM', id:'rr', label:'RAM Lesen', unit:'MiB/s', better:'high', dec:0,
+  v:[106817.02,null,36690.16,82252.46,47413.70,54399.01,69902.36]},
+ {g:'RAM', id:'rw', label:'RAM Schreiben', unit:'MiB/s', better:'high', dec:0,
+  v:[40853.02,null,19271.95,32366.67,30713.91,31456.76,37451.39]},
+ {g:'Netzwerk', id:'nd', label:'Download', unit:'Gbit/s', better:'high', dec:2,
+  v:[1.64,null,0.96,null,3.50,4.03,0.93]},
+ {g:'Netzwerk', id:'nu', label:'Upload', unit:'Gbit/s', better:'high', dec:2,
+  v:[7.71,null,1.05,null,16.95,15.20,0.95]},
+ {g:'Netzwerk', id:'nl', label:'Latenz', unit:'ms', better:'low', dec:3,
+  v:[3.900,null,4.689,9.832,3.794,3.735,1.368]},
+ {g:'Datenbank & Disk', id:'sr', label:'Sysbench Lesen', unit:'MiB/s', better:'high', dec:1,
+  v:[276.24,9.78,47.34,78.51,34.42,34.00,185.07]},
+ {g:'Datenbank & Disk', id:'sw', label:'Sysbench Schreiben', unit:'MiB/s', better:'high', dec:1,
+  v:[184.16,6.52,31.56,52.34,22.95,22.66,123.38]},
+ {g:'Datenbank & Disk', id:'sl', label:'Sysbench Latenz', unit:'ms', better:'low', dec:2,
+  v:[0.05,0.69,0.42,0.16,0.20,0.20,0.07]},
+ {g:'Datenbank & Disk', id:'fc', label:'FIO DB-Commit (fsync=1)', unit:'MiB/s', better:'high', dec:1,
+  v:[1328,6.17,30.5,33.5,42.1,35.6,751]},
+ {g:'Datenbank & Disk', id:'ff', label:'FIO fsync-Latenz', unit:'µs', better:'low', dec:1,
+  v:[104.6,26123.66,5018,3070,3770,4470,195.7]},
+ {g:'Datenbank & Disk', id:'fd', label:'FIO fdatasync QD1', unit:'MiB/s', better:'high', dec:1,
+  v:[278,5.27,9.34,22.3,5.11,5.68,184]},
+ {g:'Datenbank & Disk', id:'fp', label:'FIO Parallel-Write QD16', unit:'MiB/s', better:'high', dec:1,
+  v:[1660,5.35,14.8,26.2,6.91,6.46,478]}
+];
+const GROUPS = ['CPU','RAM','Netzwerk','Datenbank & Disk'];
+
+const state = { sel:new Set(SYS.filter(s=>s.sel).map(s=>s.id)), view:'bars', log:false };
+const $ = s=>document.querySelector(s);
+const fmt=(v,d)=>v==null?'n/a':v.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtVal=(m,v)=>{
+  if(v==null) return 'n/a';
+  if(m.unit==='µs' && v>=1000) return fmt(v/1000,2)+' ms';
+  return fmt(v,m.dec)+(m.unit?' '+m.unit:'');
+};
+
+function active(){ return SYS.map((s,i)=>({...s,i})).filter(s=>state.sel.has(s.id)); }
+
+// Verhältnis zum Besten (0..1) je Metrik und aktives System
+function ratios(m, act){
+  const vals = act.map(s=>m.v[s.i]).filter(v=>v!=null && v>0);
+  if(!vals.length) return {};
+  const best = m.better==='high' ? Math.max(...vals) : Math.min(...vals);
+  const out={};
+  act.forEach(s=>{
+    const v=m.v[s.i];
+    out[s.id] = (v==null||v<=0)?null:(m.better==='high'? v/best : best/v);
+  });
+  out._best = best;
+  return out;
+}
+const width = r => {
+  if(r==null) return 0;
+  const w = state.log ? 1 + Math.log10(r)/3 : r;
+  return Math.max(2, Math.min(100, w*100));
+};
+
+function renderChips(){
+  $('#chips').innerHTML = SYS.map(s=>`
+    <button type="button" class="chip" style="--c:${s.c}" data-id="${s.id}" aria-pressed="${state.sel.has(s.id)}">
+      <span class="dot"></span><span>${s.name}</span><small>${s.tag}</small>
+    </button>`).join('');
+}
+
+function renderScores(){
+  const act=active();
+  const per = {};            // id -> {group -> score}
+  act.forEach(s=>per[s.id]={});
+  const logs = {};           // id -> group -> [ln r]
+  M.filter(m=>m.better!=='info').forEach(m=>{
+    const r=ratios(m,act);
+    act.forEach(s=>{
+      if(r[s.id]!=null){ ((logs[s.id]??={})[m.g]??=[]).push(Math.log(r[s.id])); }
+    });
+  });
+  const score=(id,g)=>{ const a=logs[id]?.[g]; return a? Math.exp(a.reduce((x,y)=>x+y,0)/a.length)*100 : null; };
+  const block=(title,getter)=>{
+    let rows = act.map(s=>({s,v:getter(s.id)})).sort((a,b)=>(b.v??-1)-(a.v??-1));
+    return `<div><h3>${title}</h3>${rows.map(({s,v})=>`
+      <div class="score-row" style="--c:${s.c}">
+        <span class="nm" title="${s.name}">${s.short}</span>
+        <div class="bar ${s.pre?'pre':''}"><i style="width:${v==null?0:v}%"></i></div>
+        <span class="num">${v==null?'<span class="na">n/a</span>':Math.round(v)}</span>
+      </div>`).join('')}</div>`;
+  };
+  let html = block('Gesamt', id=>{
+    const all=Object.values(logs[id]||{}).flat(); if(!all.length) return null;
+    return Math.exp(all.reduce((x,y)=>x+y,0)/all.length)*100;
+  });
+  // Normalisierung: bester = 100 je Block
+  const parts = [html].concat(GROUPS.map(g=>block(g,id=>score(id,g))));
+  $('#scores').innerHTML = act.length? parts.join('') : '<p class="na">Keine Systeme ausgewählt.</p>';
+  // Bester Wert pro Block auf 100 skalieren
+  document.querySelectorAll('#scores > div').forEach(div=>{
+    const nums=[...div.querySelectorAll('.bar>i')].map(i=>parseFloat(i.style.width));
+    const max=Math.max(...nums,0.0001);
+    div.querySelectorAll('.score-row').forEach((row,k)=>{
+      const raw=nums[k]; const sc=raw/max*100;
+      row.querySelector('i').style.width=sc+'%';
+      const n=row.querySelector('.num'); if(!n.querySelector('.na')) n.textContent=Math.round(sc);
+    });
+  });
+}
+
+function renderBars(){
+  const act=active();
+  let html='';
+  GROUPS.forEach(g=>{
+    html+=`<h2 class="group">${g}</h2><div class="cards">`;
+    M.filter(m=>m.g===g).forEach(m=>{
+      const r=ratios(m,act);
+      const hint = m.better==='high'?'höher ist besser':m.better==='low'?'niedriger ist besser':'Konfiguration';
+      let rows = act.map(s=>({s,v:m.v[s.i],r:m.better==='info'?(m.v[s.i]/Math.max(...act.map(a=>m.v[a.i]))):r[s.id]}));
+      if(m.better!=='info') rows.sort((a,b)=>(b.r??-1)-(a.r??-1));
+      html+=`<div class="card"><h3>${m.label}</h3><div class="hint">${m.unit||'Anzahl'} · ${hint}</div>`;
+      rows.forEach((x,k)=>{
+        const best = m.better!=='info' && x.r===1;
+        const mult = (m.better!=='info' && x.r!=null && x.r<1) ? `${fmt(1/x.r,1)}× schlechter` : '';
+        html+=`<div class="row ${best?'best':''}" style="--c:${x.s.c}">
+          <span class="nm" title="${x.s.name}">${x.s.short}</span>
+          <div class="bar ${x.s.pre?'pre':''}"><i style="width:${width(x.r)}%"></i></div>
+          <span class="val">${x.v==null?'<span class="na">n/a</span>':(best?'★ ':'')+fmtVal(m,x.v)}${mult?`<span class="x">${mult}</span>`:''}</span>
+        </div>`;
+      });
+      html+='</div>';
+    });
+    html+='</div>';
+  });
+  $('#view-bars').innerHTML = act.length?html:'';
+}
+
+function renderTable(){
+  const act=active();
+  if(!act.length){ $('#view-table').innerHTML=''; return; }
+  let h=`<div class="tablewrap"><table><thead><tr><th>Metrik</th>${act.map(s=>`<th style="border-bottom:3px solid ${s.c}">${s.short}</th>`).join('')}</tr></thead><tbody>`;
+  GROUPS.forEach(g=>{
+    h+=`<tr class="grp"><td colspan="${act.length+1}">${g}</td></tr>`;
+    M.filter(m=>m.g===g).forEach(m=>{
+      const r=ratios(m,act);
+      h+=`<tr><td>${m.label} <span class="u">${m.unit}${m.better==='low'?' ↓':m.better==='high'?' ↑':''}</span></td>`;
+      act.forEach(s=>{
+        const v=m.v[s.i]; const best=m.better!=='info'&&r[s.id]===1;
+        h+=`<td class="${best?'best':''}">${v==null?'<span class="na">n/a</span>':fmtVal({...m,unit:m.unit==='µs'?'µs':''},v)}</td>`;
+      });
+      h+='</tr>';
+    });
+  });
+  h+='</tbody></table></div><p class="legend">Grün/fett = bester Wert der aktuellen Auswahl. ↑ höher ist besser, ↓ niedriger ist besser.</p>';
+  $('#view-table').innerHTML=h;
+}
+
+function render(){
+  renderChips(); renderScores(); renderBars(); renderTable();
+  $('#view-bars').classList.toggle('hidden',state.view!=='bars');
+  $('#view-table').classList.toggle('hidden',state.view!=='table');
+  $('#tab-bars').setAttribute('aria-selected',state.view==='bars');
+  $('#tab-table').setAttribute('aria-selected',state.view==='table');
+  $('#log').setAttribute('aria-pressed',state.log);
+  $('#log').disabled = state.view!=='bars';
+}
+
+$('#chips').addEventListener('click',e=>{
+  const b=e.target.closest('.chip'); if(!b) return;
+  const id=b.dataset.id; state.sel.has(id)?state.sel.delete(id):state.sel.add(id); render();
+});
+$('#tab-bars').onclick=()=>{state.view='bars';render()};
+$('#tab-table').onclick=()=>{state.view='table';render()};
+$('#log').onclick=()=>{state.log=!state.log;render()};
+$('#all').onclick=()=>{state.sel=new Set(SYS.filter(s=>!s.pre).map(s=>s.id));render()};
+$('#onlyhw').onclick=()=>{state.sel=new Set(['zap','hded']);render()};
+$('#theme').onclick=()=>{
+  const cur=document.documentElement.dataset.theme ||
+    (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  document.documentElement.dataset.theme = cur==='dark'?'light':'dark';
+};
+render();
+</script>
+</body>
+</html>
